@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jade Valley</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- ===== in-game HUD ===== -->
+<div id="hud" class="hidden">
+  <div id="plate">
+    <canvas id="portrait" width="84" height="84"></canvas>
+    <div>
+      <div id="plateName">Hero</div>
+      <div id="plateSub">Village Square</div>
+    </div>
+  </div>
+  <div id="menuBtns">
+    <button id="btnSound" class="pill" title="Toggle music and sound effects">🔊 Sound</button>
+    <button id="btnLogout" class="pill">Log Out</button>
+    <button id="stopBtn" class="hidden">Stop Attacking</button>
+  </div>
+
+  <div id="buffNote" class="hidden"></div>
+
+  <!-- health + stamina, bottom middle -->
+  <div id="vitals">
+    <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpTxt">HP 100 / 100</span></div>
+    <div class="bar sp"><div id="spFill" class="fill"></div><span id="spTxt">SP 100 / 100</span></div>
+    <div class="bar xp"><div id="xpFill" class="fill"></div><span id="xpTxt">XP 0 / 100</span></div>
+  </div>
+
+  <!-- rank tab: slides out from the right edge -->
+  <div id="rankTab">
+    <button id="rankToggle" aria-label="Show or hide ranks" aria-expanded="false"><span class="arrow">&#9664;</span><span class="rtxt">Ranks</span></button>
+    <div id="rankPanel">
+      <h3>Belt Ranks</h3>
+      <div id="rankList"></div>
+      <div id="rankDetail"></div>
+    </div>
+  </div>
+  <div id="help">Click to walk &middot; right-click doors and villagers &middot; Q W E R... use skills</div>
+  <div id="questTrack" class="hidden"><b id="qtName"></b><span id="qtBrief"></span></div>
+  <div id="chatwrap" class="hidden">
+    <div id="chatlog"></div>
+    <div id="chatrow">
+      <input id="chatinput" maxlength="120" placeholder="Type a message and press Enter..." autocomplete="off">
+    </div>
+  </div>
+  <div id="skillbar"></div>
+
+  <!-- bottom right: inventory button, then coin balance at the very end -->
+  <div id="brHud">
+    <button id="btnChat" class="emo icon" title="Chat (Enter)" aria-label="Chat">&#128172;</button>
+    <button id="btnQuest" class="emo" title="Quest log">Quests</button>
+    <button id="btnInv" class="emo" title="Inventory">Inventory</button>
+    <div id="coinBox" title="Your coin"><span class="coinIcon"></span><span id="coinAmt">0</span> Coin</div>
+  </div>
+</div>
+
+<!-- ===== inventory ===== -->
+<div id="invModal" class="modal hidden">
+  <div class="panel" id="invPanel">
+    <button class="xbtn" id="invClose" aria-label="Close">&times;</button>
+    <h2>Inventory</h2>
+    <div id="invGrid">
+      <div id="dollCol">
+        <div id="dollWrap">
+          <div class="slotCol left"><div id="slot_head" class="slotHost"></div><div id="slot_body" class="slotHost"></div><div id="slot_hands" class="slotHost"></div></div>
+          <canvas id="invDoll" width="480" height="600"></canvas>
+          <div class="slotCol right"><div id="slot_legs" class="slotHost"></div><div id="slot_feet" class="slotHost"></div><div id="slot_weapon" class="slotHost"></div></div>
+        </div>
+        <div id="statsRow">
+          <div><b id="statDef">0</b><span>Defense</span></div>
+          <div><b id="statAtk">3</b><span>Attack</span></div>
+          <div><b id="statSpd">0%</b><span>Atk Speed</span></div>
+          <div><b id="statDps">0</b><span>Dmg / sec</span></div>
+        </div>
+      </div>
+      <div id="bagCol">
+        <div class="bagHead"><span>Bag</span><span class="coinLine"><span class="coinIcon"></span><b id="invCoins">0</b> Coin</span></div>
+        <div id="bagGrid"></div>
+        <div id="trashRow"><button id="trashDel" disabled>Delete</button><div id="trashSlot" title="Drag an item here to delete it"><div id="trashCell"></div><div id="trashIcon"></div></div></div>
+        <div class="note">Drag items to a slot to wear them. Double-click to equip or unequip. Empty slots mean a bare character.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== shop dialogue ===== -->
+<div id="dlgModal" class="modal hidden">
+  <div class="panel" id="dlgPanel">
+    <canvas id="dlgDuck" width="120" height="140"></canvas>
+    <div>
+      <div class="dlgWho" id="dlgWho">Shopkeeper</div>
+      <div id="dlgText">Quack!</div>
+      <div id="dlgChoices"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== buy menu ===== -->
+<div id="shopModal" class="modal hidden">
+  <div class="panel" id="shopPanel">
+    <button class="xbtn" id="shopClose" aria-label="Close">&times;</button>
+    <h2 id="shopTitle">Shop</h2>
+    <div class="bagHead"><span id="shopTabs"><button class="seg on" id="tabGear">Gear</button> <button class="seg" id="tabWeap">Weapons</button></span><span class="coinLine"><span class="coinIcon"></span><b id="shopCoins">0</b> Coin</span></div>
+    <div id="shopGrid"></div>
+    <div class="actionBar"><button class="seg" id="buyMulti">Multi Buy: Off</button><span id="buyMsg">Click an item to select it.</span><button class="pill" id="buyDo" disabled>Buy</button></div>
+    <div class="note">Hover an item to see its stats. Red = incompatible with your class (you can buy it, but not equip it).</div>
+  </div>
+</div>
+
+<!-- ===== sell menu ===== -->
+<div id="sellModal" class="modal hidden">
+  <div class="panel" id="sellPanel">
+    <button class="xbtn" id="sellClose" aria-label="Close">&times;</button>
+    <h2>Sell to the Ox</h2>
+    <div class="bagHead"><span>Your bag</span><span class="coinLine"><span class="coinIcon"></span><b id="sellCoins">0</b> Coin</span></div>
+    <div id="sellGrid"></div>
+    <div id="sellEmpty" class="note" style="display:none">Your bag is empty. Unequip gear in your inventory to sell it.</div>
+    <div class="actionBar"><button class="seg" id="sellMulti">Multi Sell: Off</button><span id="sellMsg">Click an item to select it.</span><button class="pill" id="sellDo" disabled>Sell</button></div>
+  </div>
+</div>
+
+<!-- ===== bank ===== -->
+<div id="bankModal" class="modal hidden">
+  <div class="panel" id="bankPanel">
+    <button class="xbtn" id="bankClose" aria-label="Close">&times;</button>
+    <h2>Jade Bank</h2>
+    <div id="bankCols">
+      <div class="bankCol">
+        <div class="bagHead"><span>Your bag</span><span class="coinLine"><span class="coinIcon"></span><b id="bankCoins">0</b> Coin</span></div>
+        <div id="bankBagGrid"></div>
+      </div>
+      <div class="bankCol">
+        <div class="bagHead"><span id="bankPageLbl">Vault</span></div>
+        <div id="bankGridWrap"><div id="bankGrid"></div><div id="bankLock"><span id="bankLockTxt">Locked</span></div></div>
+        <div class="bankNav"><button class="pill" id="bankPrev">&#9664; Prev</button><button class="pill" id="bankBuy">Buy slot</button><button class="pill" id="bankBuyRest">Unlock page</button><button class="pill" id="bankNext">Next Page &#9654;</button></div>
+      </div>
+    </div>
+    <div class="note">Drag items between your bag and the vault, or right-click an item to send it across.</div>
+  </div>
+</div>
+
+<!-- ===== quest log ===== -->
+<div id="questModal" class="modal hidden">
+  <div class="panel" id="questPanel">
+    <button class="xbtn" id="questClose" aria-label="Close">&times;</button>
+    <h2>Quest Log</h2>
+    <div id="questList"></div>
+    <div class="note">Completed quests are listed once, even if you finish them many times. Pick which accepted quest is shown at the top right with "Set Active".</div>
+  </div>
+</div>
+
+<!-- ===== death / respawn ===== -->
+<div id="deathScreen" class="hidden">
+  <div class="deathBox"><h1>You Died</h1><button id="btnRespawn" class="big">Respawn</button></div>
+</div>
+<div id="countdown"></div>
+<div id="banner"><b id="bnTitle"></b><span id="bnSub"></span></div>
+<div id="fade"></div>
+<div id="tip"></div>
+<div id="ctxMenu"></div>
+<div id="toast"></div>
+
+<!-- ===== login / create account ===== -->
+<div id="login">
+  <div class="scroll-bg"></div>
+  <div id="loginBox">
+    <h1>Jade Valley</h1>
+    <p class="sub">Sign in to continue your journey</p>
+    <div id="loginTabs">
+      <button class="seg on" data-m="login">Log In</button>
+      <button class="seg" data-m="create">Create Account</button>
+    </div>
+    <form id="loginForm" autocomplete="on">
+      <label class="lbl" for="userInput">Username</label>
+      <input id="userInput" class="field" maxlength="16" autocomplete="username" spellcheck="false">
+      <label class="lbl" for="passInput">Password</label>
+      <input id="passInput" class="field" type="password" maxlength="64" autocomplete="current-password">
+      <div id="confirmRow" class="hidden">
+        <label class="lbl" for="pass2Input">Confirm password</label>
+        <input id="pass2Input" class="field" type="password" maxlength="64" autocomplete="new-password">
+      </div>
+      <div id="loginMsg" role="alert"></div>
+      <button id="btnLogin" class="big" type="submit">Log In</button>
+    </form>
+    <p class="note" id="storageNote">Checking where saves are stored...</p>
+    <div id="backupRow">
+      <button id="btnExport" class="linkbtn" type="button">Export saves</button>
+      <span>&middot;</span>
+      <button id="btnImport" class="linkbtn" type="button">Import saves</button>
+      <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+    </div>
+  </div>
+</div>
+
+<!-- ===== character creator ===== -->
+<div id="creator" class="hidden">
+  <div class="scroll-bg"></div>
+  <div id="creatorBox">
+    <h1>Jade Valley</h1>
+    <p class="sub">Create your hero</p>
+    <div id="creatorGrid">
+      <div id="previewCol">
+        <canvas id="preview" width="360" height="400"></canvas>
+        <div id="speciesBlurb"></div>
+      </div>
+      <div id="controls">
+        <label class="lbl">Name</label>
+        <input id="nameInput" maxlength="14" autocomplete="off">
+
+        <label class="lbl">Animal</label>
+        <div id="speciesRow"></div>
+
+        <label class="lbl">Build</label>
+        <div id="genderRow">
+          <button class="seg" data-g="male">Male</button>
+          <button class="seg" data-g="female">Female</button>
+        </div>
+
+        <label class="lbl">Colours</label>
+        <div id="colorRows"></div>
+        <div class="note">Your sash starts white and changes colour automatically as you rank up.</div>
+
+        <label class="lbl hidden">Accessory</label>
+        <div id="accRow" class="hidden"></div>
+        <div class="note">Clothes and gear are worn from your Inventory in the valley.</div>
+
+        <div id="actions">
+          <button id="btnRandom" class="pill">Randomize</button>
+          <button id="btnEnter" class="big">Enter the Valley</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- engine -->
+<script src="js/core.js"></script>
+<script src="js/character.js"></script>
+
+<!-- ===== SPECIES: add one line per animal here (see GUIDE_ADD_CHARACTERS.txt) ===== -->
+<script src="js/species/panda.js"></script>
+<script src="js/species/monkey.js"></script>
+<script src="js/species/tiger.js"></script>
+<script src="js/species/mantis.js"></script>
+<script src="js/species/turtle.js"></script>
+<script src="js/species/snake.js"></script>
+<script src="js/species/duck.js"></script>
+<script src="js/species/ox.js"></script>
+<script src="js/species/crocodile.js"></script>
+<script src="js/species/goose.js"></script>
+<script src="js/species/wolf.js"></script>
+<script src="js/species/fox.js"></script>
+<script src="js/species/pig.js"></script>
+<script src="js/species/rabbit.js"></script>
+<script src="js/species/gorilla.js"></script>
+<script src="js/species/peacock.js"></script>
+<script src="js/species/buffalo.js"></script>
+<!-- ===== end species ===== -->
+
+<script src="js/sfx.js"></script>
+<script src="js/music.js"></script>
+<script src="js/items.js"></script>
+<script src="js/frog.js"></script>
+<script src="js/art.js"></script>
+<script src="js/art_nature.js"></script>
+<script src="js/world.js"></script>
+<script src="js/interiors.js"></script>
+<script src="js/areas.js"></script>
+<script src="js/fortress.js"></script>
+<script src="js/castle.js"></script>
+<script src="js/main.js"></script>
+<script src="js/ranks.js"></script>
+<script src="js/account.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/dialog.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/bank.js"></script>
+<script src="js/worldmap.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/quests.js"></script>
+<script src="js/shufu.js"></script>
+<script src="js/forest.js"></script>
+<script src="js/tournament.js"></script>
+<script src="js/console.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

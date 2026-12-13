@@ -1,0 +1,72 @@
+/* ===========================================================
+   TEMPLATE FOR A NEW ANIMAL  (drawn-in-code version)
+
+   1. Copy this file to  js/species/youranimal.js  (remove the .txt)
+   2. Change every "TEMPLATE" value below
+   3. Add  <script src="js/species/youranimal.js"></script>  to index.html
+      inside the "SPECIES" block
+   4. Refresh the page. Your animal appears in the creator automatically.
+
+   Delete this comment block when you are done if you like.
+   =========================================================== */
+(function () {
+  var KFW = window.KFW, g = KFW.g, face = KFW.face;
+
+  KFW.registerSpecies({
+    id: 'template',                 // lowercase, no spaces, must be unique
+    name: 'Template',               // shown on the button
+    blurb: 'One line shown under the preview.',
+
+    // Which colour slot is used for arms and legs (default 'fur').
+    // Pandas use 'marking' so their limbs are black.
+    // limbSlot: 'fur',
+    // stripes: true,               // draws stripe bands on the arms (tiger style)
+
+    // Colours the player can change. Each needs: label, default, presets[]
+    // Slots called fur, marking, belly and eyes are used by the shared
+    // body code, so keep those four. Add more (shell, wings...) if needed.
+    colorSlots: {
+      fur:     { label: 'Fur',     default: '#c9a36a', presets: ['#c9a36a', '#8a5a34', '#f5f0e6'] },
+      marking: { label: 'Markings', default: '#4a2c18', presets: ['#4a2c18', '#2b1b16'] },
+      belly:   { label: 'Chest',   default: '#fff4dc', presets: ['#fff4dc', '#ffffff'] },
+      eyes:    { label: 'Eyes',    default: '#3b2418', presets: ['#3b2418', '#2c6e8f', '#3f8f4a'] }
+    },
+
+    // Body sizes. Male and female are separate, so make the difference
+    // match real life for the animal (size, slimmer frame, tail length...).
+    // All numbers are pixels at scale 1.
+    build: {
+      male:   { scale: 1.05, legH: 24, legW: 15, legGap: 10, torsoH: 40, shoulderW: 52, waistW: 46, hipW: 48,
+                armW: 13, armLen: 28, headRX: 33, headRY: 28, shadowW: 38 },
+      female: { scale: 0.97, legH: 24, legW: 12.5, legGap: 8.5, torsoH: 39, shoulderW: 43, waistW: 36, hipW: 40,
+                armW: 11, armLen: 27, headRX: 30, headRY: 26, shadowW: 33 }
+    },
+
+    // Only "head" is required. The rest are optional extras.
+    //   back(c)   drawn BEHIND the body  (tails, shells, wings)
+    //   head(c)   the face. (0,0) is the middle of the head
+    //   front(c)  drawn in front of everything
+    //   torso / arms / legs   replace the shared ones (mantis does this)
+    //   body(c)   replaces legs+torso+arms completely (snake does this)
+    draw: {
+      back: function (c) {
+        var b = c.b, x = -b.hipW / 2;
+        // tail: from the hip curving up and out
+        g.tail(c.ctx, [x + 2, c.hipY - 2], [x - 30, c.hipY + 6], [x - 30, c.hipY - 40], [x - 8, c.hipY - 55],
+               b.legW, 7, c.colors.fur);
+      },
+      head: function (c) {
+        var ctx = c.ctx, b = c.b, col = c.colors, hx = b.headRX, hy = b.headRY, L = c.look;
+        g.ell(ctx, -hx * 0.7, -hy * 0.8, 10, 10, col.fur);   // ears
+        g.ell(ctx,  hx * 0.7, -hy * 0.8, 10, 10, col.fur);
+        g.ell(ctx, 0, 0, hx, hy, col.fur);                    // head shape
+        face.eye(c, -hx * 0.38 + L, 0, { rx: 6, ry: 7.5 });   // eyes (L = look direction)
+        face.eye(c,  hx * 0.38 + L, 0, { rx: 6, ry: 7.5 });
+        g.ell(ctx, L * 0.8, hy * 0.4, 4, 3, '#2a1a16', 0);    // nose
+        face.smile(c, L * 0.8, hy * 0.5, 7, 5);
+        face.blush(c, -hx * 0.65, hy * 0.3, 5);
+        face.blush(c,  hx * 0.65, hy * 0.3, 5);
+      }
+    }
+  });
+})();
